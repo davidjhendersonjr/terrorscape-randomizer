@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#120d12" />
+  <title>Terrorscape Encounter Generator</title>
+  <style>
+    :root{
+      --bg:#0f0b11;
+      --panel:#17121b;
+      --panel2:#1d1623;
+      --line:#382d40;
+      --muted:#b9b0c4;
+      --text:#f4eff8;
+      --accent:#dc5362;
+      --accent2:#f0a35d;
+      --success:#84c29a;
+      --shadow:0 10px 35px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+    *{box-sizing:border-box}
+    html,body{margin:0;background:radial-gradient(circle at top,#201421 0,#130e16 35%,#0d0910 100%);color:var(--text);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+    body{min-height:100vh}
+    main{max-width:980px;margin:0 auto;padding:20px 14px 52px}
+    .hero{padding:24px 18px 18px;margin-bottom:14px;border:1px solid rgba(240,163,93,.22);border-radius:24px;background:linear-gradient(180deg,rgba(42,26,42,.92),rgba(20,15,24,.96));box-shadow:var(--shadow);overflow:hidden;position:relative}
+    .hero:before{content:"";position:absolute;inset:auto -60px -60px auto;width:190px;height:190px;border-radius:50%;background:radial-gradient(circle,rgba(220,83,98,.23),transparent 70%);pointer-events:none}
+    .eyebrow{font-size:12px;letter-spacing:.24em;text-transform:uppercase;color:#f2bf87;font-weight:700}
+    h1{margin:6px 0 10px;font-size:clamp(28px,6.5vw,52px);letter-spacing:.12em;line-height:1;color:#fff4f4}
+    .sub{margin:0;color:var(--muted);max-width:700px}
+    .grid{display:grid;gap:14px}
+    .setup-grid{grid-template-columns:1fr}
+    @media (min-width:860px){.setup-grid{grid-template-columns:1.05fr .95fr}}
+    .panel{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+    .panel h2{margin:0 0 12px;font-size:14px;letter-spacing:.16em;text-transform:uppercase;color:#d7cfdd}
+    .hint{margin:0 0 12px;color:var(--muted);font-size:14px}
+    .toolbar{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+    .pill-row{display:flex;flex-wrap:wrap;gap:10px}
+    .exp{display:flex;align-items:center;gap:10px;padding:12px 12px;border:1px solid #44364d;border-radius:14px;background:rgba(255,255,255,.02)}
+    label{cursor:pointer}
+    input[type="checkbox"], input[type="radio"]{accent-color:var(--accent);width:19px;height:19px;flex:none}
+    select,input[type="text"]{width:100%;background:#120f16;color:var(--text);border:1px solid #4a3b53;border-radius:12px;padding:12px 14px;font:inherit}
+    select:focus,input[type="text"]:focus,button:focus{outline:2px solid rgba(240,163,93,.6);outline-offset:2px}
+    .player-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:10px}
+    @media (min-width:680px){.player-grid{grid-template-columns:1fr 1fr}}
+    .count-row{display:grid;gap:10px;grid-template-columns:1fr}
+    @media (min-width:560px){.count-row{grid-template-columns:210px 1fr}}
+    button{appearance:none;border:1px solid #51415d;background:#251c2d;color:#fff;border-radius:14px;padding:12px 14px;font:inherit;font-weight:700;cursor:pointer;min-height:46px}
+    button.primary{background:linear-gradient(180deg,#e05b68,#ba3948);border-color:#f08d97;box-shadow:0 8px 20px rgba(186,57,72,.25)}
+    button.secondary{background:linear-gradient(180deg,#2f2436,#201825)}
+    button.ghost{background:transparent}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    .status{min-height:24px;margin-top:10px;color:#f4c184;font-weight:600}
+    .results{display:none;margin-top:14px}
+    .results.active{display:block}
+    .results-grid{display:grid;gap:14px;grid-template-columns:1fr}
+    @media (min-width:860px){.results-grid{grid-template-columns:1fr 1fr}}
+    .art-card{overflow:hidden;padding:0}
+    .art-wrap{position:relative;min-height:280px;background:#0e0a11}
+    .art-wrap svg{display:block;width:100%;height:100%}
+    .art-label{position:absolute;left:16px;right:16px;bottom:16px;padding:14px 16px;border-radius:16px;background:linear-gradient(180deg,rgba(15,11,18,.2),rgba(15,11,18,.82));backdrop-filter:blur(4px)}
+    .kicker{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:#f3c591;font-weight:800}
+    .title{font-size:28px;font-weight:900;line-height:1.05;margin-top:6px}
+    .subtitle{font-size:13px;color:#ddd0e4;margin-top:7px}
+    .stack{display:grid;gap:12px}
+    .info-card{padding:14px;border:1px solid #43374c;border-radius:16px;background:rgba(255,255,255,.02)}
+    .info-label{font-size:11px;text-transform:uppercase;letter-spacing:.18em;color:#cabfd4;font-weight:700;margin-bottom:6px}
+    .info-value{font-size:22px;font-weight:800}
+    .chips{display:flex;flex-wrap:wrap;gap:10px}
+    .chip{padding:10px 12px;border-radius:999px;border:1px solid #4a3d54;background:#201925;font-weight:700}
+    .assign-list{display:grid;gap:10px}
+    .assign-card{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1px solid #473a51;border-radius:16px;background:rgba(255,255,255,.03);padding:12px 14px}
+    .assign-player{font-size:18px;font-weight:800}
+    .assign-role{font-size:13px;color:#ead4af;text-transform:uppercase;letter-spacing:.12em;font-weight:800}
+    .assign-char{color:#ddd0e4}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;background:#120f16;border:1px solid #453850;border-radius:16px;padding:14px;color:#f2eef5}
+    .small{font-size:13px;color:var(--muted)}
+    .footer-note{margin-top:16px;color:#a99db3;font-size:13px}
+  </style>
+</head>
+<body>
+<main>
+  <section class="hero">
+    <div class="eyebrow">Game setup</div>
+    <h1>TERRORSCAPE</h1>
+    <p class="sub">Randomize the map, killer, survivors and player assignments.</p>
+  </section>
+
+  <div class="grid setup-grid">
+    <section class="panel">
+      <h2>01 / Players</h2>
+      <p class="hint">Select the player count and enter names.</p>
+      <div class="count-row">
+        <div>
+          <label class="small" for="playerCount">Number of players</label>
+          <select id="playerCount" aria-label="Number of players">
+            <option value="1">1 player</option>
+            <option value="2">2 players</option>
+            <option value="3">3 players</option>
+            <option value="4" selected>4 players</option>
+          </select>
+        </div>
+        <div>
+          <label class="small" for="name1">Player names</label>
+          <div class="player-grid" id="playerFields"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>02 / Expansions</h2>
+      <p class="hint">Select the content available for this game.</p>
+      <div class="stack" id="expansionList"></div>
+      <div class="toolbar">
+        <button class="secondary" id="selectAll" type="button">Select all</button>
+        <button class="ghost" id="baseOnly" type="button">Base only</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="panel" style="margin-top:14px">
+    <h2>03 / Randomize</h2>
+    <div class="toolbar">
+      <button class="primary" id="generate" type="button">Randomize game</button>
+      <button class="secondary" id="copy" type="button" disabled>Copy setup</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="results" id="results">
+    <div class="results-grid">
+      <section class="panel art-card">
+        <div class="art-wrap" id="mapArt"></div>
+      </section>
+      <section class="panel art-card">
+        <div class="art-wrap" id="killerArt"></div>
+      </section>
+    </div>
+
+    <div class="results-grid" style="margin-top:14px">
+      <section class="panel">
+        <h2>Encounter</h2>
+        <div class="stack">
+          <div class="info-card">
+            <div class="info-label">Map</div>
+            <div class="info-value" id="mapName">—</div>
+            <div class="small" id="mapSource"></div>
+          </div>
+          <div class="info-card">
+            <div class="info-label">Killer</div>
+            <div class="info-value" id="killerName">—</div>
+            <div class="small" id="killerSource"></div>
+          </div>
+          <div class="info-card">
+            <div class="info-label">Survivors</div>
+            <div class="chips" id="survivorChips"></div>
+          </div>
+        </div>
+      </section>
+      <section class="panel">
+        <h2>Player assignments</h2>
+        <div class="assign-list" id="assignments"></div>
+        <p class="footer-note" id="assignmentNote"></p>
+      </section>
+    </div>
+
+    <section class="panel" style="margin-top:14px">
+      <h2>Game summary</h2>
+      <div class="mono" id="exportText"></div>
+    </section>
+  </section>
+
+
+</main>
+
+<script>
+'use strict';
+
+// Game content by expansion
+const sets = [
+  {
+    id:'base',
+    name:'Base Game',
+    map:{name:'Mansion', palette:['#5d4d66','#22202c','#cab89a']},
+    killers:[
+      {name:'Butcher', palette:['#6a2e2f','#1f1316','#f0a35d'], style:'brutal'},
+      {name:'Murderer', palette:['#4e3140','#1a1116','#d5977b'], style:'stalker'},
+      {name:'Spectre', palette:['#57718e','#141720','#bfd4e5'], style:'wraith'}
+    ],
+    survivors:['Sophia','Marco','Anna','William','Johnson']
+  },
+  {
+    id:'feral',
+    name:'Feral Instincts',
+    map:{name:'Cabin', palette:['#495f60','#151a1d','#d7b27d']},
+    killers:[
+      {name:'Huntress', palette:['#49615f','#141718','#d0a16c'], style:'huntress'},
+      {name:'Werewolf', palette:['#6a6274','#17131a','#d5b487'], style:'wolf'}
+    ],
+    survivors:[]
+  },
+  {
+    id:'amorphous',
+    name:'Amorphous Peril',
+    map:{name:'Laboratory', palette:['#33515e','#11171a','#9dd6cb']},
+    killers:[
+      {name:'Unidentified', palette:['#4d4f72','#12131d','#b7a7d6'], style:'eldritch'},
+      {name:'Strangler', palette:['#614657','#171118','#d9a286'], style:'strangler'}
+    ],
+    survivors:[]
+  },
+  {
+    id:'immortals',
+    name:'Lethal Immortals',
+    map:{name:'Castle', palette:['#536071','#12151c','#dbc391']},
+    killers:[
+      {name:'Statues', palette:['#6d6d78','#111217','#d7d5d5'], style:'statues'}
+    ],
+    survivors:['George Carpenter']
+  },
+  {
+    id:'putrefied',
+    name:'Putrefied Enmity',
+    map:{name:'Tomb', palette:['#67553f','#15120f','#c6a76c']},
+    killers:[
+      {name:'Immortal Queen', palette:['#6d4c34','#16110f','#e5bd7b'], style:'queen'}
+    ],
+    survivors:['Ophelia Romero','Dylan Wan','Caleb Peele']
+  }
+];
+
+const $ = id => document.getElementById(id);
+const state = { enabled: loadEnabled(), result:null };
+
+function loadEnabled(){
+  try {
+    const saved = JSON.parse(localStorage.getItem('terrorscape-enabled-v3'));
+    if (Array.isArray(saved) && saved.length === sets.length) return saved;
+  } catch(e){}
+  return sets.map(()=>true);
+}
+
+function saveEnabled(){
+  try { localStorage.setItem('terrorscape-enabled-v3', JSON.stringify(state.enabled)); } catch(e){}
+}
+
+// Fisher-Yates shuffle
+function shuffle(arr){
+  const copy = [...arr];
+  for(let i=copy.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [copy[i],copy[j]]=[copy[j],copy[i]];
+  }
+  return copy;
+}
+
+function randomFrom(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+function makePlayerFields(){
+  const count = Number($('playerCount').value);
+  const wrap = $('playerFields');
+  const existing = Array.from(wrap.querySelectorAll('input')).map(i=>i.value);
+  wrap.innerHTML = '';
+  for(let i=0;i<count;i++){
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.placeholder = `Player ${i+1} name`;
+    input.id = `name${i+1}`;
+    input.value = existing[i] || '';
+    input.addEventListener('input', validateReady);
+    wrap.appendChild(input);
+  }
+  validateReady();
+}
+
+function renderExpansions(){
+  const list = $('expansionList');
+  list.innerHTML='';
+  sets.forEach((set,index)=>{
+    const label = document.createElement('label');
+    label.className='exp';
+    const box = document.createElement('input');
+    box.type='checkbox';
+    box.checked = state.enabled[index];
+    box.addEventListener('change', ()=>{
+      state.enabled[index] = box.checked;
+      saveEnabled();
+      validateReady();
+    });
+    const text = document.createElement('div');
+    text.innerHTML = `<div style="font-weight:800">${set.name}</div><div class="small">Map: ${set.map.name} · Killers: ${set.killers.map(k=>k.name).join(', ')}${set.survivors.length?` · Survivors: ${set.survivors.join(', ')}`:''}</div>`;
+    label.append(box,text);
+    list.appendChild(label);
+  });
+}
+
+function getPools(){
+  const selected = sets.filter((_,i)=>state.enabled[i]);
+  return {
+    maps: selected.map(s=>({...s.map, source:s.name})),
+    killers: selected.flatMap(s=>s.killers.map(k=>({...k, source:s.name}))),
+    survivors: selected.flatMap(s=>s.survivors.map(name=>({name, source:s.name})))
+  };
+}
+
+function getNames(){
+  return Array.from($('playerFields').querySelectorAll('input')).map(i=>i.value.trim()).filter(Boolean);
+}
+
+function validationMessage(){
+  const count = Number($('playerCount').value);
+  const raw = Array.from($('playerFields').querySelectorAll('input')).map(i=>i.value.trim());
+  if(raw.some(v=>!v)) return 'Enter all player names.';
+  const names = raw.filter(Boolean);
+  if(names.length !== count) return 'Enter all player names.';
+  if(new Set(names).size !== names.length) return 'Use unique player names.';
+  const pools = getPools();
+  if(!pools.maps.length) return 'Select at least one map.';
+  if(!pools.killers.length) return 'Select content with a killer.';
+  if(pools.survivors.length < 3) return 'Select content with at least three survivors.';
+  return '';
+}
+
+function validateReady(){
+  const message = validationMessage();
+  $('generate').disabled = !!message;
+  if(!state.result){ $('copy').disabled = true; }
+  $('status').textContent = message || 'Ready.';
+}
+
+function generateEncounter(){
+  const message = validationMessage();
+  if(message){ $('status').textContent = message; return; }
+  const names = shuffle(getNames());
+  const pools = getPools();
+  const map = randomFrom(pools.maps);
+  const killer = randomFrom(pools.killers);
+  const survivors = shuffle(pools.survivors).slice(0,3);
+  const assignments = assignRoles(names, killer, survivors);
+  state.result = { map, killer, survivors, assignments, players:[...names] };
+  renderResults();
+  $('copy').disabled = false;
+  $('status').textContent = 'Game ready.';
+}
+
+// One killer and three survivors, regardless of player count.
+function assignRoles(names, killer, survivors) {
+  const survivorPlayers = names.length === 1 ? names : names.slice(1);
+  const assignments = [{ player: names[0], role: 'Killer player', character: killer.name }];
+
+  shuffle(survivors).forEach((survivor, i) => {
+    assignments.push({
+      player: survivorPlayers[i % survivorPlayers.length],
+      role: 'Survivor player',
+      character: survivor.name
+    });
+  });
+
+  const notes = {
+    1: 'Solo setup: all characters assigned to one player.',
+    2: `${survivorPlayers[0]} controls all three survivors.`,
+    3: 'Survivors split 2–1.',
+    4: 'One survivor per survivor player.'
+  };
+  return { list: assignments, note: notes[names.length] };
+}
+
+function renderResults(){
+  const r = state.result;
+  if(!r) return;
+  $('results').classList.add('active');
+  $('mapName').textContent = r.map.name;
+  $('mapSource').textContent = r.map.source;
+  $('killerName').textContent = r.killer.name;
+  $('killerSource').textContent = `${r.killer.source}`;
+  $('survivorChips').innerHTML = r.survivors.map(s=>`<div class="chip">${escapeHtml(s.name)} <span class="small">· ${escapeHtml(s.source)}</span></div>`).join('');
+  $('assignments').innerHTML = r.assignments.list.map(a=>`<div class="assign-card"><div><div class="assign-player">${escapeHtml(a.player)}</div><div class="assign-role">${escapeHtml(a.role)}</div></div><div class="assign-char">${escapeHtml(a.character)}</div></div>`).join('');
+  $('assignmentNote').textContent = r.assignments.note;
+  $('mapArt').innerHTML = mapArt(r.map);
+  $('killerArt').innerHTML = killerArt(r.killer);
+  $('exportText').textContent = exportSetup(r);
+}
+
+function exportSetup(r){
+  return [
+    'TERRORSCAPE ENCOUNTER',
+    `Map: ${r.map.name} (${r.map.source})`,
+    `Killer: ${r.killer.name} (${r.killer.source})`,
+    `Survivors: ${r.survivors.map(s=>`${s.name} (${s.source})`).join(', ')}`,
+    '',
+    'PLAYER ASSIGNMENTS',
+    ...r.assignments.list.map(a=>`${a.player}: ${a.character} [${a.role}]`),
+    '',
+    `Notes: ${r.assignments.note}`
+  ].join('\n');
+}
+
+function escapeHtml(str){
+  return String(str).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+// Embedded artwork keeps the page self-contained.
+function mapArt(map){
+  const [c1,c2,c3] = map.palette;
+  const scenes = {
+    Mansion:`
+      <rect width="1200" height="720" fill="url(#sky)"/>
+      <circle cx="920" cy="130" r="78" fill="rgba(248,239,212,.6)"/>
+      <g opacity=".35"><path d="M0 570Q180 520 350 550T1200 540V720H0Z" fill="#0d0c12"/></g>
+      <g fill="#16131a">
+        <path d="M300 520V250L470 150 640 250V520Z"/>
+        <path d="M255 265L470 120 685 265" stroke="#28222c" stroke-width="14" fill="none" stroke-linecap="round"/>
+        <rect x="438" y="350" width="64" height="170" fill="#0d0b10"/>
+        <rect x="355" y="300" width="55" height="92" fill="${c3}" opacity=".72"/>
+        <rect x="530" y="300" width="55" height="92" fill="${c3}" opacity=".72"/>
+        <path d="M700 525Q800 410 860 275Q900 210 930 210Q980 210 995 255Q1010 295 965 355Q900 440 830 525Z" fill="#111015" opacity=".92"/>
+      </g>`,
+    Cabin:`
+      <rect width="1200" height="720" fill="url(#sky)"/>
+      <circle cx="930" cy="120" r="78" fill="rgba(250,243,219,.58)"/>
+      <g opacity=".42"><path d="M0 520Q120 500 230 520T510 510T820 520T1200 485V720H0Z" fill="#0f0d12"/></g>
+      <g fill="#171419">
+        <path d="M355 530V330L535 220 715 330V530Z"/>
+        <path d="M325 342L535 190 745 342" stroke="#2f2730" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <rect x="500" y="390" width="74" height="140" fill="#0d0b0f"/>
+        <rect x="395" y="368" width="56" height="58" fill="${c3}" opacity=".65"/>
+        <rect x="620" y="368" width="56" height="58" fill="${c3}" opacity=".65"/>
+        <path d="M172 534L228 160 284 534Z"/>
+        <path d="M875 534L945 118 1015 534Z"/>
+      </g>`,
+    Laboratory:`
+      <rect width="1200" height="720" fill="url(#sky)"/>
+      <rect width="1200" height="720" fill="url(#scan)" opacity=".1"/>
+      <g opacity=".35"><path d="M0 550Q180 530 320 540T610 532T900 540T1200 520V720H0Z" fill="#0d0f12"/></g>
+      <g>
+        <rect x="220" y="190" width="760" height="330" rx="10" fill="#13181d" stroke="#3a5b63" stroke-width="8"/>
+        <rect x="280" y="245" width="145" height="205" rx="6" fill="rgba(157,214,203,.16)" stroke="${c3}" stroke-width="4"/>
+        <rect x="527" y="245" width="145" height="205" rx="6" fill="rgba(157,214,203,.16)" stroke="${c3}" stroke-width="4"/>
+        <rect x="774" y="245" width="145" height="205" rx="6" fill="rgba(157,214,203,.16)" stroke="${c3}" stroke-width="4"/>
+        <path d="M350 255V430 M598 255V430 M845 255V430" stroke="#bdf0df" stroke-width="10" opacity=".7"/>
+      </g>`,
+    Castle:`
+      <rect width="1200" height="720" fill="url(#sky)"/>
+      <circle cx="930" cy="130" r="88" fill="rgba(248,237,214,.6)"/>
+      <g opacity=".42"><path d="M0 560Q120 540 250 555T480 545T710 560T1200 520V720H0Z" fill="#0e1115"/></g>
+      <g fill="#15181f">
+        <path d="M250 530V220H300V165H345V220H390V170H435V220H490V365H690V220H745V170H790V220H835V165H880V220H930V530Z"/>
+        <path d="M548 530V410Q590 320 650 410V530Z" fill="#0b0c11"/>
+        <rect x="350" y="285" width="36" height="78" fill="${c3}" opacity=".72"/>
+        <rect x="794" y="285" width="36" height="78" fill="${c3}" opacity=".72"/>
+      </g>`,
+    Tomb:`
+      <rect width="1200" height="720" fill="url(#sky)"/>
+      <g opacity=".38"><path d="M0 560Q150 535 270 555T520 548T910 560T1200 520V720H0Z" fill="#120e0b"/></g>
+      <g fill="#171310">
+        <path d="M160 532L598 130 1038 532Z"/>
+        <path d="M455 530V360H740V530Z" fill="#100d0c"/>
+        <path d="M400 360H795 M430 325H765 M460 290H735" stroke="${c3}" stroke-width="10" opacity=".7"/>
+      </g>`
+  };
+
+  return `
+    <svg viewBox="0 0 1200 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeHtml(map.name)} map art">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c1}"/>
+          <stop offset="55%" stop-color="${c2}"/>
+          <stop offset="100%" stop-color="#09070b"/>
+        </linearGradient>
+        <pattern id="scan" width="12" height="12" patternUnits="userSpaceOnUse">
+          <rect width="12" height="12" fill="transparent"/>
+          <path d="M0 0H12" stroke="#d6fff0" stroke-opacity=".18"/>
+        </pattern>
+      </defs>
+      ${scenes[map.name] || ''}
+    </svg>
+    <div class="art-label">
+      <div class="kicker">Map</div>
+      <div class="title">${escapeHtml(map.name)}</div>
+      <div class="subtitle">${escapeHtml(map.source)}</div>
+    </div>`;
+}
+
+function killerArt(killer){
+  const [c1,c2,c3] = killer.palette;
+  const portraits = {
+    brutal:`
+      <path d="M540 605L500 318 566 264H714L780 318 740 605Z" fill="#1a1014"/>
+      <circle cx="640" cy="222" r="70" fill="#28171b"/>
+      <path d="M785 335L930 468 984 405 1032 442 930 565 760 435Z" fill="${c3}" opacity=".78"/>`,
+    stalker:`
+      <path d="M520 610L560 332 598 270H682L720 332 760 610Z" fill="#171017"/>
+      <path d="M580 275V186L640 140 700 186V275Z" fill="#27171d"/>
+      <path d="M760 380L890 505 862 532 728 410Z" fill="${c3}" opacity=".75"/>`,
+    wraith:`
+      <path d="M475 612Q560 505 526 350Q494 156 640 136Q786 156 754 350Q720 505 807 612L720 560 640 610 560 560Z" fill="rgba(195,225,245,.62)"/>
+      <circle cx="615" cy="300" r="8" fill="#dff7ff"/><circle cx="665" cy="300" r="8" fill="#dff7ff"/>`,
+    huntress:`
+      <path d="M540 610L510 330 578 265H702L770 330 740 610Z" fill="#171214"/>
+      <path d="M560 274L530 200 640 146 750 200 720 274Z" fill="#241b19"/>
+      <path d="M792 188Q980 333 792 530L856 366Z" fill="none" stroke="${c3}" stroke-width="10" stroke-linecap="round"/>`,
+    wolf:`
+      <path d="M425 610L460 400 545 300 520 150 610 230 670 230 760 150 735 300 820 400 855 610 745 560 715 450 687 610H593L565 450 535 560Z" fill="#1b1318"/>
+      <path d="M575 318L620 338 660 338 705 318 680 382H600Z" fill="#7d6b75"/>
+      <circle cx="610" cy="350" r="7" fill="#f3c591"/><circle cx="671" cy="350" r="7" fill="#f3c591"/>`,
+    eldritch:`
+      <path d="M390 600Q300 470 448 392Q352 262 514 238Q545 112 646 158Q772 102 792 264Q932 300 826 396Q920 486 828 600Z" fill="#18161f"/>
+      <circle cx="592" cy="365" r="7" fill="#d7b8ff"/><circle cx="642" cy="330" r="6" fill="#d7b8ff"/><circle cx="685" cy="380" r="5" fill="#d7b8ff"/>`,
+    strangler:`
+      <path d="M520 612L560 328 598 266H682L720 328 760 612Z" fill="#171015"/>
+      <circle cx="640" cy="220" r="64" fill="#23141b"/>
+      <path d="M558 331Q325 270 392 173 M722 331Q952 274 892 173" fill="none" stroke="#4e3e48" stroke-width="45" stroke-linecap="round"/>`,
+    statues:`
+      <path d="M408 612L448 312H558L598 612Z M682 612L722 312H832L872 612Z" fill="#8c8b95" opacity=".92"/>
+      <circle cx="505" cy="250" r="66" fill="#8c8b95" opacity=".92"/><circle cx="780" cy="250" r="66" fill="#8c8b95" opacity=".92"/>`,
+    queen:`
+      <path d="M440 612L555 298H725L840 612Z" fill="#1a120e"/>
+      <path d="M563 272V175L602 212 640 132 678 212 717 175V272Z" fill="${c3}" opacity=".85"/>
+      <path d="M583 310H697L670 430H610Z" fill="#b99c72" opacity=".8"/>`
+  };
+
+  return `
+    <svg viewBox="0 0 1200 720" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${escapeHtml(killer.name)} killer art">
+      <defs>
+        <linearGradient id="bgk" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${c1}"/>
+          <stop offset="50%" stop-color="${c2}"/>
+          <stop offset="100%" stop-color="#09070b"/>
+        </linearGradient>
+        <radialGradient id="moon" cx="70%" cy="23%">
+          <stop offset="0%" stop-color="${c3}" stop-opacity=".7"/>
+          <stop offset="100%" stop-color="${c3}" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <rect width="1200" height="720" fill="url(#bgk)"/>
+      <rect width="1200" height="720" fill="url(#moon)"/>
+      <path d="M0 600Q160 560 360 590T760 586T1200 560V720H0Z" fill="#0c0a0e" opacity=".9"/>
+      <g>${portraits[killer.style] || ''}</g>
+      <g fill="rgba(255,255,255,.06)">
+        <circle cx="990" cy="140" r="3"/><circle cx="1070" cy="220" r="2"/><circle cx="918" cy="210" r="2"/><circle cx="840" cy="160" r="2"/>
+      </g>
+    </svg>
+    <div class="art-label">
+      <div class="kicker">Killer</div>
+      <div class="title">${escapeHtml(killer.name)}</div>
+      <div class="subtitle">${escapeHtml(killer.source)}</div>
+    </div>`;
+}
+
+$('playerCount').addEventListener('change', makePlayerFields);
+$('generate').addEventListener('click', generateEncounter);
+$('selectAll').addEventListener('click', ()=>{
+  state.enabled = sets.map(()=>true); saveEnabled(); renderExpansions(); validateReady();
+});
+$('baseOnly').addEventListener('click', ()=>{
+  state.enabled = sets.map((_,i)=>i===0); saveEnabled(); renderExpansions(); validateReady();
+});
+$('copy').addEventListener('click', async ()=>{
+  if(!state.result) return;
+  const text = exportSetup(state.result);
+  try {
+    await navigator.clipboard.writeText(text);
+    $('status').textContent = 'Setup copied to clipboard.';
+  } catch(e){
+    $('status').textContent = 'Clipboard access failed. Use the shareable text section below to copy manually.';
+  }
+});
+
+renderExpansions();
+makePlayerFields();
+validateReady();
+</script>
+</body>
+</html>
